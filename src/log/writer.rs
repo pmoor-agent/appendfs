@@ -267,7 +267,7 @@ impl ActiveLogFile {
         let mut info = self.to_log_info();
         drop(self.writer);
         info.sealed_at = Some(timestamp);
-        info.md5 = self.md5_hasher.compute().0;
+        info.md5 = self.md5_hasher.finalize().0;
         Ok(info)
     }
 }

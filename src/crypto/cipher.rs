@@ -1,5 +1,5 @@
-use chacha20poly1305::aead::{AeadInPlace, KeyInit};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce, Tag};
+use chacha20poly1305::ChaCha20Poly1305;
+use chacha20poly1305::aead::{AeadInOut, KeyInit};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -88,15 +88,11 @@ pub fn encrypt_payload_in_place(
             Ok(tag)
         }
         CipherSuite::ChaCha20Poly1305 => {
-            let key = Key::from_slice(key);
-            let cipher = ChaCha20Poly1305::new(key);
-            let nonce = Nonce::from_slice(nonce);
+            let cipher = ChaCha20Poly1305::new(key.into());
             let tag = cipher
-                .encrypt_in_place_detached(nonce, aad, buffer)
+                .encrypt_inout_detached(nonce.into(), aad, buffer.into())
                 .map_err(|_| CryptoError::AuthFailed)?;
-            let mut tag_bytes = [0u8; 16];
-            tag_bytes.copy_from_slice(&tag);
-            Ok(tag_bytes)
+            Ok(tag.into())
         }
     }
 }
@@ -137,13 +133,10 @@ pub fn decrypt_payload(
             Ok(ciphertext.to_vec())
         }
         CipherSuite::ChaCha20Poly1305 => {
-            let key = Key::from_slice(key);
-            let cipher = ChaCha20Poly1305::new(key);
-            let nonce = Nonce::from_slice(nonce);
+            let cipher = ChaCha20Poly1305::new(key.into());
             let mut buffer = ciphertext.to_vec();
-            let tag = Tag::from_slice(expected_tag);
             cipher
-                .decrypt_in_place_detached(nonce, aad, &mut buffer, tag)
+                .decrypt_inout_detached(nonce.into(), aad, buffer.as_mut_slice().into(), expected_tag.into())
                 .map_err(|_| CryptoError::AuthFailed)?;
             Ok(buffer)
         }

@@ -17,7 +17,7 @@ clap = { version = "4.5", features = ["derive"] }
 log = "0.4"
 env_logger = "0.11"
 blake3 = "1"
-chacha20poly1305 = "0.10"
+chacha20poly1305 = "0.11"
 argon2 = "0.6"
 rpassword = "7.3"
 zeroize = { version = "1.8", features = ["derive"] }
@@ -27,7 +27,7 @@ ureq = { version = "2.10", default-features = false, features = ["tls"] }
 sha2 = "0.10"
 hmac = "0.12"
 hex = "0.4"
-md5 = "0.7"
+md5 = "0.8"
 quick-xml = { version = "0.37", features = ["serialize"] }
 toml = "1.2"
 url = "2.5"

@@ -1808,7 +1808,7 @@ fn compute_remote_object_md5(
         }
     }
     remote.get_object(key, &mut Md5Writer(&mut hasher, on_read))?;
-    Ok(hasher.compute().0)
+    Ok(hasher.finalize().0)
 }
 
 /// Picks the remote objects to download for MD5 verification, weighted by size so that the
@@ -3133,7 +3133,7 @@ mod tests {
             let data = vec![(i as u8) + 64; size as usize];
             let mut hasher = md5::Context::new();
             hasher.consume(&data);
-            let md5 = hasher.compute().0;
+            let md5 = hasher.finalize().0;
 
             local_remote
                 .put_object(&filename, &mut &data[..], size, Some(&md5))
