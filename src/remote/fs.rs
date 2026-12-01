@@ -126,7 +126,7 @@ impl RemoteStore for LocalDirRemoteStore {
         file.flush()?;
         file.sync_all()?;
 
-        let computed_digest = hasher.compute().0;
+        let computed_digest = hasher.finalize().0;
         if let Some(expected_md5) = content_md5
             && computed_digest != *expected_md5
         {

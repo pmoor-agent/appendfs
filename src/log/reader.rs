@@ -94,7 +94,7 @@ impl LogReader {
             }
             self.current_offset = file_len;
         }
-        Ok(self.md5_hasher.clone().compute().0)
+        Ok(self.md5_hasher.clone().finalize().0)
     }
 
     /// Returns the current physical byte offset in the log file reached by the reader.

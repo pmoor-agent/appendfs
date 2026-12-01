@@ -8,8 +8,8 @@
 //! Key files are only ever written to a path that does not exist yet. Replacing one is left
 //! to the user, so no command can destroy the only copy of a volume's key.
 
-use chacha20poly1305::aead::{AeadInPlace, KeyInit};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce, Tag};
+use chacha20poly1305::aead::{AeadInOut, KeyInit};
+use chacha20poly1305::{ChaCha20Poly1305, Tag};
 use rand::RngCore;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -181,17 +181,13 @@ impl KeyFile {
 impl WrappedKey {
     fn decrypt(&self, passphrase: &str) -> Result<MasterKey, String> {
         let wrapping_key = derive_wrapping_key(passphrase, &self.salt, self.params)?;
-        let cipher = ChaCha20Poly1305::new(Key::from_slice(wrapping_key.as_ref()));
+        let cipher = ChaCha20Poly1305::new((&*wrapping_key).into());
 
         let mut key = MasterKey::new([0u8; 32]);
         key.key.copy_from_slice(&self.body[..32]);
+        let tag = <&Tag>::try_from(&self.body[32..]).expect("body tail is 16 bytes");
         cipher
-            .decrypt_in_place_detached(
-                Nonce::from_slice(&self.nonce),
-                AAD_V1,
-                &mut key.key,
-                Tag::from_slice(&self.body[32..]),
-            )
+            .decrypt_inout_detached((&self.nonce).into(), AAD_V1, key.key.as_mut_slice().into(), tag)
             .map_err(|_| "incorrect passphrase or corrupted key file".to_string())?;
         Ok(key)
     }
@@ -274,12 +270,12 @@ pub fn format_encrypted_key_file(key: &MasterKey, passphrase: &str) -> Result<St
     rand::thread_rng().fill_bytes(&mut nonce);
 
     let wrapping_key = derive_wrapping_key(passphrase, &salt, params)?;
-    let cipher = ChaCha20Poly1305::new(Key::from_slice(wrapping_key.as_ref()));
+    let cipher = ChaCha20Poly1305::new((&*wrapping_key).into());
 
     let mut body = [0u8; 48];
     body[..32].copy_from_slice(&key.key);
     let tag = cipher
-        .encrypt_in_place_detached(Nonce::from_slice(&nonce), AAD_V1, &mut body[..32])
+        .encrypt_inout_detached((&nonce).into(), AAD_V1, (&mut body[..32]).into())
         .map_err(|e| format!("ChaCha20-Poly1305 encryption failed: {}", e))?;
     body[32..].copy_from_slice(&tag);
 

@@ -70,7 +70,7 @@ impl<W: Write> StreamingMd5Writer<W> {
 
     fn finish(mut self) -> io::Result<(W, u64, [u8; 16])> {
         self.inner.flush()?;
-        let digest = *self.hasher.compute();
+        let digest = *self.hasher.finalize();
         Ok((self.inner, self.bytes_written, digest))
     }
 }
@@ -218,7 +218,7 @@ impl<W: Write> SummaryStreamingVerifier<W> {
             ));
         }
 
-        let computed_md5 = *self.md5_hasher.compute();
+        let computed_md5 = *self.md5_hasher.finalize();
         Ok((self.inner, self.total_bytes, computed_md5))
     }
 }
